@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>副業明細の仕分け</title>
 <style>
-/* 色のトークン（設計書6.3）。事業は青紫寄りの青、私用は彩度を抑えた灰緑。明るさと彩度をそろえ、どちらかが目立たないようにする。完了の緑・注意の黄色とは離す。文字と背景の組はすべてコントラスト比4.5以上（tests/ui-profile.test.js で検査） */
+/* 色のトークン（設計書6.3・Ruling R40）。事業は青、私用はオレンジ、要判断は赤。事業と私用は色相をはっきり分け、背景の明るさと彩度はそろえて、どちらかが目立たないようにする。要判断の赤・完了の緑・注意の黄色とは色差10以上離す。文字と背景の組はすべてコントラスト比4.5以上（tests/ui-profile.test.js・tests/ui-colors.test.js で検査） */
 :root {
   --bg: #f6f5f2;
   --surface: #ffffff;
@@ -16,18 +16,21 @@
   --border-strong: #8b929a;
   --link: #2f3f52;
   --focus: #1b5fc1;
-  --notice-bg: #e9edf2;
-  --notice-fg: #1a222c;
-  --notice-line: #5c6b7d;
+  /* 必須表示：濃い紺の帯・白の文字・黄色の札と下線（Ruling R40・見本の案Y） */
+  --notice-bg: #1f2f46;
+  --notice-fg: #ffffff;
+  --notice-accent: #f5b301;
+  --notice-label-fg: #1f2f46;
   --select-bg: #2b333d;
   --select-fg: #ffffff;
   --hint-bg: #f1f2f4;
-  --biz-bg: #e7e8ef;
-  --biz-fg: #2f3b6a;
-  --biz-line: #5f6a95;
-  --priv-bg: #e7efed;
-  --priv-fg: #26544b;
-  --priv-line: #507c73;
+  /* 事業＝青、私用＝オレンジ（Ruling R40・見本の案A）。背景は要判断の薄い赤・注意の薄い黄色と色差10以上にするため、見本より少し濃い */
+  --biz-bg: #d2e4fb;
+  --biz-fg: #174a8b;
+  --biz-line: #3a78c9;
+  --priv-bg: #fce3ca;
+  --priv-fg: #8a4304;
+  --priv-line: #d97a1e;
   --review-bg: #fdeceb;
   --review-fg: #9b1c1c;
   --review-line: #c8322b;
@@ -52,18 +55,19 @@
     --border-strong: #6f7780;
     --link: #d3dae3;
     --focus: #7fb0ff;
-    --notice-bg: #252b33;
-    --notice-fg: #eef1f5;
-    --notice-line: #8a9bb0;
+    --notice-bg: #24395a;
+    --notice-fg: #ffffff;
+    --notice-accent: #f5b301;
+    --notice-label-fg: #1a2333;
     --select-bg: #e7e9ec;
     --select-fg: #15171a;
     --hint-bg: #262a2f;
-    --biz-bg: #252837;
-    --biz-fg: #bfc6e3;
-    --biz-line: #7c86ab;
-    --priv-bg: #253733;
-    --priv-fg: #b8e0d8;
-    --priv-line: #6aa095;
+    --biz-bg: #133056;
+    --biz-fg: #a9ccf7;
+    --biz-line: #5b97e0;
+    --priv-bg: #45270f;
+    --priv-fg: #f8c18a;
+    --priv-line: #d98a3a;
     --review-bg: #3a1e1d;
     --review-fg: #ffb8b0;
     --review-line: #f0665c;
@@ -137,22 +141,46 @@ body {
   font-size: 0.9375rem;
 }
 
-/* ---- 必須表示の帯（常に表示・たたまない・本文と同じ文字サイズ） ---- */
+/* ---- 必須表示の帯（常に表示・たたまない・本文より大きな太字）。濃い紺の地に白の文字、黄色の「ご注意」の札と、
+   2文目の黄色の下線（Ruling R40）。文言は定数のまま1つの段落で、強調は2文目を囲むだけ（設計書6.4） ---- */
 .notice-bar {
   position: sticky;
   top: 0;
   z-index: 10;
   background: var(--notice-bg);
   color: var(--notice-fg);
-  border-bottom: 2px solid var(--notice-line);
-  font-size: 1rem;
-  font-weight: 600;
+  border-bottom: 4px solid var(--notice-accent);
+  font-size: 1.125rem;
+  font-weight: 700;
   line-height: 1.6;
 }
-.notice-bar .notice-text {
+.notice-body { display: flex; align-items: flex-start; gap: 12px; }
+.notice-bar .notice-body {
   max-width: 880px;
   margin: 0 auto;
-  padding: 8px 16px;
+  padding: 10px 16px;
+}
+.notice-label {
+  flex: none;
+  display: inline-block;
+  margin-top: 0.1em;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: var(--notice-accent);
+  color: var(--notice-label-fg);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.notice-text { margin: 0; }
+.notice-key {
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--notice-accent);
+  text-decoration-thickness: 0.2em;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
 }
 
 /* ---- 道しるべ ---- */
@@ -546,7 +574,11 @@ select { width: auto; min-height: 44px; }
 @media (max-width: 640px) {
   .site-header { padding: 14px 0 12px; }
   .site-title { font-size: 1.25rem; }
-  .notice-bar .notice-text { padding: 6px 16px; line-height: 1.5; }
+  /* 帯を低く保つ：1rem の太字、札は文の頭に並べて置く */
+  .notice-bar { font-size: 1rem; }
+  .notice-bar .notice-body { display: block; padding: 6px 16px; line-height: 1.5; }
+  .notice-bar .notice-label { margin: 0 6px 0 0; padding: 0 6px; font-size: 0.8125rem; line-height: 1.5; vertical-align: 0.08em; }
+  .notice-bar .notice-text { display: inline; }
   .stepper { gap: 4px; margin: 16px 0 12px; }
   .stepper li {
     flex-direction: column;
@@ -705,6 +737,19 @@ body.is-dragging { outline: 4px dashed var(--focus); outline-offset: -4px; }
 .res-row.is-decided .tag-done-priv { color: var(--priv-fg); }
 .pick { display: flex; gap: 6px; }
 .btn-row { min-height: 44px; padding: 4px 12px; }
+/* 区分の色のボタン：［私用］はオレンジ、［事業］は青（Ruling R40）。「あとで」などのボタンはふつうの色のまま。
+   文字（私用・事業）があるので、色だけに頼らない */
+.btn-biz { background: var(--biz-bg); color: var(--biz-fg); border-color: var(--biz-line); }
+.btn-priv { background: var(--priv-bg); color: var(--priv-fg); border-color: var(--priv-line); }
+.btn-biz:hover { border-color: var(--biz-fg); box-shadow: inset 0 0 0 1px var(--biz-fg); }
+.btn-priv:hover { border-color: var(--priv-fg); box-shadow: inset 0 0 0 1px var(--priv-fg); }
+.btn-biz:disabled:hover { border-color: var(--biz-line); box-shadow: none; }
+.btn-priv:disabled:hover { border-color: var(--priv-line); box-shadow: none; }
+/* 押した状態（同じ店名をまとめて確認）は色を反転し、✔ を付ける */
+.btn-biz[aria-pressed="true"] { background: var(--biz-fg); color: var(--biz-bg); border-color: var(--biz-fg); }
+.btn-priv[aria-pressed="true"] { background: var(--priv-fg); color: var(--priv-bg); border-color: var(--priv-fg); }
+/* ✔ は見た目だけの印（押した状態は aria-pressed で伝わる）。読み上げない書き方に対応しないブラウザは1行目を使う */
+.btn-biz[aria-pressed="true"]::before, .btn-priv[aria-pressed="true"]::before { content: "✔ "; content: "✔ " / ""; }
 .c-act .link-btn { display: block; min-height: 36px; }
 .memo summary { cursor: pointer; color: var(--link); min-height: 36px; display: flex; align-items: center; font-size: 0.875rem; }
 .memo-field input { width: 100%; min-width: 8rem; }
@@ -757,7 +802,7 @@ body.modal-open { overflow: hidden; }
 .bulk-badges { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 2px 0 0 1.75rem; }
 .bulk-rows .dup-note { margin: 0 0 4px 1.75rem; }
 .reg-hit { margin: 6px 0 0; font-weight: 700; }
-.modal .notice-text { margin: 12px 0 0; padding: 8px 12px; border-left: 4px solid var(--notice-line); background: var(--notice-bg); color: var(--notice-fg); font-weight: 600; }
+.modal .notice-body { flex: none; margin: 12px 0 0; padding: 10px 14px; border-left: 6px solid var(--notice-accent); border-radius: 6px; background: var(--notice-bg); color: var(--notice-fg); font-weight: 700; line-height: 1.6; }
 .bulk-count { margin: 10px 0 0; font-weight: 700; }
 .modal-actions { justify-content: flex-end; }
 
@@ -837,7 +882,7 @@ body.modal-open { overflow: hidden; }
 .review-group-label { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 40px; flex: 1 1 20rem; }
 .review-group-memo { flex: 1 1 10rem; min-width: 8rem; }
 .review-group-choice { display: flex; gap: 6px; }
-.review-group-choice .btn { min-height: 40px; min-width: 4.5rem; }
+.review-group-choice .btn { min-height: 44px; min-width: 4.5rem; }
 .review-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; font-weight: 700; }
 .review-toast {
   position: fixed; left: 50%; bottom: 16px; z-index: 70; transform: translateX(-50%);
@@ -846,6 +891,8 @@ body.modal-open { overflow: hidden; }
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); font-weight: 700;
 }
 .review-toast[hidden] { display: none; }
+/* ③の行から答えた・登録したあとの知らせ：数秒で消え、下のボタンを押すのを邪魔しない（Ruling R41） */
+.results-toast { flex-direction: column; align-items: flex-start; gap: 2px; width: max-content; max-width: min(40rem, calc(100vw - 24px)); padding: 10px 16px; pointer-events: none; line-height: 1.5; }
 .btn-toast { min-height: 40px; border-color: var(--select-fg); }
 @media (max-width: 640px) {
   /* 広い画面と同じ順（私用・あとで・事業）で縦に並べる。見た目の順と Tab の順をそろえる（最終修正 R-M2） */
@@ -873,7 +920,13 @@ body.modal-open { overflow: hidden; }
   .mobile-text { display: inline; }
 }
 .export-notice { margin: 12px 0 0; }
-.export-notice .notice-text { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--notice-line); background: var(--notice-bg); color: var(--notice-fg); font-weight: 600; }
+.export-notice .notice-body { margin: 0 0 12px; padding: 12px 16px; border-left: 6px solid var(--notice-accent); border-radius: 6px; background: var(--notice-bg); color: var(--notice-fg); font-size: 1.0625rem; font-weight: 700; line-height: 1.6; }
+@media (max-width: 640px) {
+  /* 枠の中でも、札は文の頭に並べて置く */
+  .export-notice .notice-body, .modal .notice-body { display: block; padding: 10px 12px; font-size: 1rem; }
+  .export-notice .notice-label, .modal .notice-label { margin: 0 6px 0 0; padding: 0 6px; font-size: 0.8125rem; line-height: 1.5; vertical-align: 0.08em; }
+  .export-notice .notice-text, .modal .notice-text { display: inline; }
+}
 .export-banner { margin: 16px 0 0; }
 .export-banner .bar-error p { margin: 0 0 6px; }
 .export-banner ul { margin: 6px 0 0; padding-left: 1.2em; }
@@ -5325,6 +5378,8 @@ body.modal-open { overflow: hidden; }
     undo: '元に戻す'
   };
 
+  const changedTail = (n) => (n ? `候補が変わった明細 ${n}件（上の枠で確認できます）` : TEXT.noChange);
+
   const yen = (n) => {
     const [i, f] = String(Math.abs(n)).split('.');
     return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (f ? '.' + f : '');
@@ -5727,6 +5782,30 @@ body.modal-open { overflow: hidden; }
       return `①の『${label}』に『${answerLabel}』と答えて、まだ選んでいない明細を仕分け直しました`;
     },
 
+    registerLead(tokens) {
+      return `「${tokens.join('」「')}」を取引先名・副業のお店に登録して、まだ選んでいない明細を仕分け直しました`;
+    },
+
+    // 行から答えた・登録したあとに、画面の下に少しの間だけ出す知らせ（差分の枠へは移らない。Ruling R41）
+    answerNotice(n) {
+      return '①に答えて、まだ選んでいない明細を仕分け直しました。' + changedTail(n);
+    },
+    registerNotice(tokens, n) {
+      return R.registerLead(tokens) + '。' + changedTail(n);
+    },
+    backNotice(n) {
+      return TEXT.reclassBack + '。' + changedTail(n);
+    },
+
+    // 位置を保つ目印の行：押した行（at）が見えていればその行、隠れたら後ろで最初に見える行、なければ前で最後に見える行。
+    // shown は一覧の行（店名の見出しを含む）の並びの順の「見えているか」。見つからなければ -1
+    anchorIndex(shown, at) {
+      if (at < 0 || at >= shown.length) return -1;
+      for (let i = at; i < shown.length; i++) if (shown[i]) return i;
+      for (let i = at - 1; i >= 0; i--) if (shown[i]) return i;
+      return -1;
+    },
+
     // 仕分けに使う副業の内容（回答と取引先名）の比較キー。文章・回答の並び・空の登録欄では変わらない。
     // 回答の出どころと読み取りの根拠の語も入れる（［この内容で答える］で未選択の行を仕分け直す。v3・D2）
     profileKey(profile) {
@@ -5911,8 +5990,8 @@ body.modal-open { overflow: hidden; }
         actBtn('clear', i, '戻す', 'link-btn', `戻す（${name}）`))
       : el('td', { class: 'c-act' },
         el('div', { class: 'pick' },
-          actBtn('priv', i, '私用', 'btn btn-secondary btn-row', `私用（${name}）`),
-          actBtn('biz', i, '事業', 'btn btn-secondary btn-row', `事業（${name}）`)));
+          actBtn('priv', i, '私用', 'btn btn-priv btn-row', `私用（${name}）`),
+          actBtn('biz', i, '事業', 'btn btn-biz btn-row', `事業（${name}）`)));
     const memo = el('details', { class: 'memo', 'data-idx': i, open: memoOpen.has(i) },
       el('summary', { 'data-act': 'memo', 'data-idx': i }, d.memo ? 'メモ（あり）' : 'メモ'));
     if (memoOpen.has(i)) memo.appendChild(memoInput(i));
@@ -6198,11 +6277,15 @@ body.modal-open { overflow: hidden; }
     }
   }
 
+  // 行の［戻す］：前の副業の内容で仕分けたまま選んでいた行は、今の内容で仕分け直す。差分の枠へは移らず、位置を保つ（Ruling R41）
   function clear(idx) {
-    const res = SC.clearDecision(session(), idx);
-    after(res, { idx, act: 'priv' });
-    setStatus('選んだ区分を戻しました');
-    refreshStale(res.changed);
+    const diff = keepViewport(idx, () => {
+      const res = SC.clearDecision(session(), idx);
+      after(res, { idx, act: 'priv' });
+      setStatus('選んだ区分を戻しました');
+      return refreshStale(res.changed, { scroll: false });
+    });
+    if (diff && diff.length) showToast(R.backNotice(diff.length));
   }
 
   function undo() {
@@ -6213,13 +6296,14 @@ body.modal-open { overflow: hidden; }
     refreshStale(res.changed);
   }
 
-  // 未選択に戻った行が、前の副業の内容で仕分けたままなら、今の内容で仕分け直す（変わった行があれば差分を出す）
-  function refreshStale(changed) {
+  // 未選択に戻った行が、前の副業の内容で仕分けたままなら、今の内容で仕分け直す（変わった行があれば差分を出す）。
+  // opts は showDiff へ渡す。仕分け直したときは候補が変わった行の差分を返す
+  function refreshStale(changed, opts) {
     const s = session();
     const back = changed.filter((i) => stale.has(i) && s.decisions[i].final === null);
-    if (!back.length) return;
+    if (!back.length) return null;
     for (const i of back) stale.delete(i);
-    reclassify(TEXT.reclassBack, true);
+    return reclassify(TEXT.reclassBack, true, opts);
   }
 
   // 注意が要る印（前回の記憶・次から候補・未確認）は黄色、そのほかは通常の印
@@ -6227,6 +6311,7 @@ body.modal-open { overflow: hidden; }
 
   // ---- まとめて選ぶ（確認画面で選ぶ行を見せてから選ぶ） ----
   function openBulk() {
+    hideToast();   // 確認画面の上に知らせを重ねない
     const plan = R.bulkPlan(session(), view.tab, order);
     if (!plan || !plan.total) return;
     const s = session();
@@ -6335,7 +6420,7 @@ body.modal-open { overflow: hidden; }
     const hit = el('p', { class: 'reg-hit', role: 'status' }, TEXT.registerHitNone);
     const scopeBtns = ['work', 'both', 'none'].map((scope) => [scope, SC.SCOPE_LABELS[scope]]).map(([scope, label]) => {
       const b = el('button', { type: 'button', class: 'btn btn-primary', disabled: true }, label);
-      b.addEventListener('click', () => register(Array.from(chosen), scope, idx));
+      b.addEventListener('click', () => keepViewport(idx, () => register(Array.from(chosen), scope, idx)));
       return b;
     });
     const tokenBtns = tokens.map((t) => {
@@ -6367,15 +6452,20 @@ body.modal-open { overflow: hidden; }
     closeSub();
     const wasOpen = session().decisions[idx].final === null;
     const before = session().results[idx];
-    reclassify(`「${tokens.join('」「')}」を取引先名・副業のお店に登録して、まだ選んでいない明細を仕分け直しました`);
+    // 差分の枠は書き換えるが、そこへは移らない（押した行の位置を保つ。Ruling R41）
+    const diff = reclassify(R.registerLead(tokens), false, { scroll: false });
     // 登録しても、その行の候補が変わらなければ理由を出す
     const after = session().results[idx];
-    if (wasOpen && after && before && after.tool === before.tool) setStatus(R.unchangedReason(after, scope, session(), { idx, tokens, profile: p }));
+    const why = wasOpen && after && before && after.tool === before.tool ? R.unchangedReason(after, scope, session(), { idx, tokens, profile: p }) : '';
+    // 理由は上の状態の欄で1回だけ読み上げる。知らせにも見える形で添えるが、そちらは読み上げない
+    if (why) setStatus(why);
+    showToast([R.registerNotice(tokens, diff.length), why ? { text: why, quiet: true } : null]);
   }
 
   // ③から①の未回答の項目に答える（v3・L2）。保存（サンプルの表示中は保存しない）のあと、未選択の行だけ仕分け直す。
-  // 候補が変わった行の差分（{ idx, before, after } の配列）を返す
-  function answerItem(idx, value) {
+  // 候補が変わった行の差分（{ idx, before, after } の配列）を返す。
+  // opts.scroll === false：差分の枠を書き換えるだけで、そこへ移らない（行と確認カードから答えたとき。Ruling R41）
+  function answerItem(idx, value, opts) {
     const ap = session() ? R.answerPrompt(session(), idx) : null;
     if (!ap || !ap.choices.some(([v]) => v === value)) return null;
     const p = App.state.profile;
@@ -6386,7 +6476,7 @@ body.modal-open { overflow: hidden; }
     // ①で選んだときと同じ経路で、①の表示を直して保存する（サンプルの表示中は保存しない）
     if (App.profileStep && App.profileStep.refreshAnswers) App.profileStep.refreshAnswers();
     else if (App.onProfileChanged) App.onProfileChanged();
-    const diff = reclassify(R.answerLead(ap.label, SC.answerLabel(ap.itemId, value)));
+    const diff = reclassify(R.answerLead(ap.label, SC.answerLabel(ap.itemId, value)), false, opts);
     refreshInferBanner();   // 副業の内容の要約と未確認の帯
     return diff;
   }
@@ -6394,8 +6484,8 @@ body.modal-open { overflow: hidden; }
   // 仕分け直しに使う前回の記憶（②で仕分けたときと同じ規則。書き出したファイルは、そのファイルの分を引く）
   const classMemory = (st) => (App.memoryFor && st.layout ? App.memoryFor(st.session.records, st.layout.mode) : st.memory || {});
 
-  // quietIfNone：候補が変わった行がなければ差分を出さない。候補が変わった行の差分を返す
-  function reclassify(lead, quietIfNone) {
+  // quietIfNone：候補が変わった行がなければ差分を出さない。opts は showDiff へ渡す。候補が変わった行の差分を返す
+  function reclassify(lead, quietIfNone, opts) {
     const st = S();
     const s = st.session;
     const out = SC.reclassifyUndecided(s, SC.profileForClassify(st.profile), classMemory(st));
@@ -6409,12 +6499,13 @@ body.modal-open { overflow: hidden; }
     for (const i of changed) renderRow(i);
     applyVisibility();
     refreshCounters();
-    if (!(quietIfNone && !out.diff.length)) showDiff(R.diffItems(out.session, out.diff), lead);
+    if (!(quietIfNone && !out.diff.length)) showDiff(R.diffItems(out.session, out.diff), lead, null, opts);
     return out.diff;
   }
 
-  // title：見出し（省略すると「候補が変わった明細 n件」）
-  function showDiff(items, lead, title) {
+  // title：見出し（省略すると「候補が変わった明細 n件」）。opts.scroll === false のときは、枠へ移らずフォーカスも動かさない
+  function showDiff(items, lead, title, opts) {
+    const o = opts || {};
     const close = el('button', { type: 'button', class: 'btn btn-secondary' }, '閉じる');
     close.addEventListener('click', () => { ui.diff.hidden = true; replaceChildrenOf(ui.diff); ui.title.focus({ preventScroll: true }); });
     replaceChildrenOf(ui.diff,
@@ -6430,8 +6521,65 @@ body.modal-open { overflow: hidden; }
       })) : null,
       el('div', { class: 'row-actions' }, close));
     ui.diff.hidden = false;
-    ui.diff.scrollIntoView({ block: 'start' });
-    ui.diff.focus({ preventScroll: true });
+    if (o.scroll !== false) {
+      ui.diff.scrollIntoView({ block: 'start' });
+      ui.diff.focus({ preventScroll: true });
+    }
+  }
+
+  // ---- 行から答える・登録するときに、画面の位置を保つ（Ruling R41） ----
+  // fn の前に押した行の画面上の位置を覚え、描き直したあと、その行（隠れたら次に見える行）が同じ位置に来るようにずらす
+  function keepViewport(idx, fn) {
+    const tr = rowEls.get(idx);
+    const top = tr && !tr.hidden && tr.isConnected ? tr.getBoundingClientRect().top : null;
+    const out = fn();
+    if (top !== null) restoreViewport(idx, top);
+    return out;
+  }
+
+  function restoreViewport(idx, top) {
+    const tr = rowEls.get(idx);
+    if (!tr || !ui.table) return;
+    const list = Array.from(ui.table.querySelectorAll('tr.res-row, tr.group-head'));
+    const k = R.anchorIndex(list.map((x) => !x.hidden), list.indexOf(tr));
+    if (k < 0) {
+      // 見える行がなくなった（タブが空になった）：消えたボタンや隠れた行にフォーカスを残さず、今のタブへ
+      const tab = ui.tabs && ui.tabs[view.tab];
+      if (tab) tab.focus({ preventScroll: true });
+      return;
+    }
+    const anchor = list[k];
+    const delta = anchor.getBoundingClientRect().top - top;
+    if (Math.abs(delta) >= 1) root.scrollBy(0, delta);
+    // フォーカスは、その行の中に残っていればそのまま。消えたボタンや隠れた行に残さない
+    const act = document.activeElement;
+    if (act && act !== document.body && act.isConnected && anchor.contains(act)) return;
+    let target = anchor.classList.contains('group-head') ? anchor.querySelector('button') : null;
+    if (!target) { anchor.setAttribute('tabindex', '-1'); target = anchor; }
+    target.focus({ preventScroll: true });
+  }
+
+  // 画面の下に少しの間だけ出す知らせ（押す場所をふさがないよう、クリックは下へ通す）
+  let toastTimer = null;
+  function showToast(lines) {
+    const list = (Array.isArray(lines) ? lines : [lines]).filter(Boolean);
+    if (!ui.toast || !list.length) return;
+    // { text, quiet: true } は見せるだけで読み上げない行（同じ文をほかの欄で読み上げるとき）
+    replaceChildrenOf(ui.toast, list.map((t) => (typeof t === 'string'
+      ? el('span', { class: 'review-toast-text' }, t)
+      : el('span', { class: 'review-toast-text', 'aria-hidden': 'true' }, t.text))));
+    ui.toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, list.length > 1 ? 10000 : 6000);
+  }
+  function hideToast() {
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (ui.toast) { ui.toast.hidden = true; replaceChildrenOf(ui.toast); }
+  }
+
+  function answerFromRow(idx, value) {
+    const diff = keepViewport(idx, () => answerItem(idx, value, { scroll: false }));
+    if (diff) showToast(R.answerNotice(diff.length));
   }
 
   // ---- 全体 ----
@@ -6457,6 +6605,7 @@ body.modal-open { overflow: hidden; }
       ui.diff.hidden = true;
       replaceChildrenOf(ui.diff);
       setStatus('');
+      hideToast();
     }
     renderedRecords = s.records;
     ui.empty.hidden = true;
@@ -6563,7 +6712,7 @@ body.modal-open { overflow: hidden; }
       case 'priv': pick(idx, '私用', t); break;
       case 'clear': clear(idx); break;
       case 'register': openRegister(idx, t); break;
-      case 'answer': answerItem(idx, t.dataset.value); break;
+      case 'answer': answerFromRow(idx, t.dataset.value); break;
       case 'group': toggleGroup(t.dataset.key); break;
       case 'memo': {
         const det = t.parentNode;
@@ -6601,6 +6750,7 @@ body.modal-open { overflow: hidden; }
     ui.undo = el('button', { type: 'button', class: 'btn btn-secondary', disabled: true }, TEXT.undo);
     ui.undo.addEventListener('click', undo);
     ui.status = el('p', { class: 'results-status', role: 'status', 'aria-live': 'polite' });
+    ui.toast = el('div', { class: 'review-toast results-toast', role: 'status', hidden: true });
     const warnBtn = el('button', { type: 'button', class: 'btn btn-secondary' }, TEXT.exportPartial);
     warnBtn.addEventListener('click', () => {
       const r = App.exportStep && App.exportStep.exportPartial ? App.exportStep.exportPartial() : null;
@@ -6710,7 +6860,7 @@ body.modal-open { overflow: hidden; }
       el('div', { id: 'results-panel', role: 'tabpanel', class: 'results-panel' },
         ui.bulkBox, ui.reviewBox, ui.table, ui.noRows));
     replaceChildrenOf(container, el('p', { class: 'muted results-lead' }, TEXT.lead), ui.empty, ui.main,
-      el('div', { class: 'step-footer step-footer-split' }, back, next));
+      el('div', { class: 'step-footer step-footer-split' }, back, next), ui.toast);
     render();
   }
 
@@ -6758,6 +6908,8 @@ body.modal-open { overflow: hidden; }
     }
   };
   App.renderRow = renderRow;
+  // 1件ずつ確認を開くときに、③の行の知らせを消す（確認画面の知らせと重ねない）
+  App.hideResultsToast = () => hideToast();
   App.refreshCounters = refreshCounters;
   // 要判断を選び終えたとき、1件ずつ確認から戻ったあとに、③の上の完了の枠へ移る
   App.focusSuccess = () => {
@@ -7032,6 +7184,7 @@ body.modal-open { overflow: hidden; }
     if (!s || !main) return;
     closePanel(true);
     removeResult();
+    if (App.hideResultsToast) App.hideResultsToast();   // ③の行の知らせと重ねない
     const state = initial || RV.newState(s);
     const card = el('div', { class: 'review-card', tabindex: '-1', role: 'group', 'aria-label': TEXT.title });
     const count = el('span', { class: 'review-count', role: 'status' });
@@ -7137,8 +7290,10 @@ body.modal-open { overflow: hidden; }
     const left = SC.progress(s).remaining['要判断'];
     replaceChildrenOf(rv.count, `未選択の要判断 ${left}件`);
 
+    // ［私用］［事業］は区分の色、「あとで」はふつうの色（Ruling R40）
+    const tone = { private: 'btn-priv', business: 'btn-biz' };
     const mk = (act, label) => {
-      const b = el('button', { type: 'button', class: 'btn btn-secondary btn-choice', 'data-act': act }, label);
+      const b = el('button', { type: 'button', class: `btn ${tone[act] || 'btn-secondary'} btn-choice`, 'data-act': act }, label);
       b.addEventListener('click', () => doAction(act));
       return b;
     };
@@ -7219,7 +7374,8 @@ body.modal-open { overflow: hidden; }
   function answerFromCard(idx, value) {
     if (!stillValid() || !App.resultsStep || !App.resultsStep.answerItem) { closePanel(true); return; }
     if (rv.memoIn) keepMemo(idx, rv.memoIn.value.trim());
-    const diff = App.resultsStep.answerItem(idx, value);
+    // 差分の枠（一覧の上）へは移らない。カードには自分の知らせを出す（Ruling R41）
+    const diff = App.resultsStep.answerItem(idx, value, { scroll: false });
     if (!diff || !stillValid()) return;
     rv.state = RV.afterReclassify(rv.state, sess());
     if (RV.current(rv.state) === null) { finishUp(); return; }
@@ -7319,7 +7475,7 @@ body.modal-open { overflow: hidden; }
       const memoIn = el('input', { type: 'text', 'aria-label': `メモ（${rec.raw.date}）`, value: s.decisions[i].memo || '', placeholder: 'メモ', autocomplete: 'off', maxlength: '200', class: 'review-group-memo' });
       memos.push([i, memoIn]);
       const mk = (final) => {
-        const b = el('button', { type: 'button', class: 'btn btn-secondary btn-toggle', 'aria-pressed': 'false' }, final);
+        const b = el('button', { type: 'button', class: `btn ${final === '事業' ? 'btn-biz' : 'btn-priv'} btn-toggle`, 'aria-pressed': 'false' }, final);
         b.addEventListener('click', () => { choices = RV.setGroupChoice(choices, i, choices[i] === final ? null : final); update(); });
         return b;
       };
@@ -7816,10 +7972,19 @@ body.modal-open { overflow: hidden; }
     return done.has(n) ? 'done' : 'todo';
   };
 
-  // 必須表示を差し込む唯一の関数。文言は core/notice.js の定数の1か所だけ
+  // 必須表示を文ごとに分ける（2文目を強調する。Ruling R40）。渡された文をそのまま分けるだけで、文を書き足さない
+  App.noticeParts = function (text) {
+    const s = String(text);
+    const parts = s.match(/[^。]+。?|。/g) || [];
+    return parts.map((t, i) => ({ text: t, key: i === 1 && parts.length > 1 }));
+  };
+
+  // 必須表示を差し込む唯一の関数。文言は core/notice.js の定数の1か所だけ。
+  // 段落は1つで、その文字は定数と完全に同じ（強調は2文目を囲むだけ）。「ご注意」の札は段落の外に置く
   App.notice = function (container) {
-    const p = el('p', { class: 'notice-text' }, SC.REQUIRED_NOTICE);
-    container.appendChild(p);
+    const parts = App.noticeParts(SC.REQUIRED_NOTICE);
+    const p = el('p', { class: 'notice-text' }, parts.map((x) => (x.key ? el('strong', { class: 'notice-key' }, x.text) : x.text)));
+    container.appendChild(el('div', { class: 'notice-body' }, el('span', { class: 'notice-label' }, 'ご注意'), p));
     return p;
   };
 
