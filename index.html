@@ -406,6 +406,8 @@ select { width: auto; min-height: 44px; }
   background: var(--review-bg);
   color: var(--review-fg);
 }
+/* ［途中経過を書き出す］の近くの一言（ペルソナレビュー第3回 T3） */
+.partial-hint { margin: 6px 0 0; font-size: 0.875rem; overflow-wrap: anywhere; }
 
 /* ---- 項目の3択 ---- */
 .field { display: grid; gap: 4px; }
@@ -3479,6 +3481,8 @@ body.modal-open { overflow: hidden; }
     group: '／同じ店名の一覧で本人が選択'
   });
   const MEMO_MARK = '／本人メモ：';
+  // 重複の疑い（設計書7.9）は、CSVだけを受け取った人にも分かるよう理由に残す（ペルソナレビュー第3回 T1）
+  const DUP_MARK = (SC.DUP_CSV_TEXT = '／同じ日・同じ金額・同じ内容の明細があります');
   const NEG_START = /^[-−‐－▲△(]/;
 
   // 2列では 0 と読めるセルを空と同じに扱う（v3・B2）
@@ -3496,6 +3500,7 @@ body.modal-open { overflow: hidden; }
   // 理由の文の主語は「本人」にする（CSVは税理士などに渡すことがあるため。画面では「あなた」のまま）
   SC.reasonForCsv = function (result, decision) {
     let s = String(result.reason).replace(/あなたの回答/g, '本人の回答').replace(/あなたが/g, '本人が');
+    if (result.dupWith && result.dupWith.length) s += DUP_MARK;
     if (decision && decision.final && decision.method && METHOD_TEXT[decision.method]) {
       s += METHOD_TEXT[decision.method];
       if (decision.method === 'single' && decision.label) s += `（${String(decision.label).replace(/[\r\n]+/g, ' ').trim()}）`;
@@ -5369,6 +5374,8 @@ body.modal-open { overflow: hidden; }
     backToProfile: '①へ戻る',
     cannotSave: 'この画面では途中経過を保存できません。途中で閉じる場合は［途中経過を書き出す］を使ってください',
     exportPartial: '途中経過を書き出す',
+    // ボタンの近くの一言（提出用のファイルと取り違えないように。ペルソナレビュー第3回 T3）。④（step-export.js）もこの定数を使う
+    partialHint: '最終区分が空の行も含む、途中のファイルです。②でこのファイルを読み込むと、続きから再開できます',
     partialDone: '途中経過を書き出しました',
     partialFailed: '途中経過を書き出せませんでした。④の［途中経過を書き出す］からもう一度お試しください',
     reclassProfile: '①の副業の内容に合わせて、まだ選んでいない明細を仕分け直しました',
@@ -5510,16 +5517,11 @@ body.modal-open { overflow: hidden; }
       return decision.final === '事業' ? 'tag-done-biz' : decision.final === '私用' ? 'tag-done-priv' : '';
     },
 
-    // ③の上に出す、副業の内容の要約（空の部分は省く）
+    // ③の上に出す、副業の内容の要約（空の部分は省く。項目は途中で切らずに全部出し、行は折り返す。ペルソナレビュー第3回 T2）
     profileDigest(profile, items, industryLabel) {
       const p = profile || {};
       const answers = p.answers || {};
-      const labelsOf = (scope) => {
-        const names = items.filter((it) => answers[it.id] === scope).map((it) => it.label);
-        if (!names.length) return '';
-        const shown = names.slice(0, 6).join('、');
-        return names.length > 6 ? `${shown}、ほか${names.length - 6}件` : shown;
-      };
+      const labelsOf = (scope) => items.filter((it) => answers[it.id] === scope).map((it) => it.label).join('、');
       const parts = [];
       if (industryLabel) parts.push(industryLabel);
       for (const [scope, name] of [['work', '副業だけ'], ['both', '両方'], ['none', '使わない']]) {
@@ -6751,13 +6753,14 @@ body.modal-open { overflow: hidden; }
     ui.undo.addEventListener('click', undo);
     ui.status = el('p', { class: 'results-status', role: 'status', 'aria-live': 'polite' });
     ui.toast = el('div', { class: 'review-toast results-toast', role: 'status', hidden: true });
-    const warnBtn = el('button', { type: 'button', class: 'btn btn-secondary' }, TEXT.exportPartial);
+    const warnBtn = el('button', { type: 'button', class: 'btn btn-secondary', 'aria-describedby': 'results-partial-hint' }, TEXT.exportPartial);
     warnBtn.addEventListener('click', () => {
       const r = App.exportStep && App.exportStep.exportPartial ? App.exportStep.exportPartial() : null;
       setStatus(r ? `${TEXT.partialDone}（選択済み ${r.decided} / ${r.total} 件）` : TEXT.partialFailed);
     });
     ui.saveWarn = el('div', { class: 'panel save-status', role: 'status', hidden: true },
-      el('span', { class: 'save-warn-text' }, TEXT.cannotSave), warnBtn);
+      el('span', { class: 'save-warn-text' }, TEXT.cannotSave), warnBtn,
+      el('p', { class: 'muted partial-hint', id: 'results-partial-hint' }, TEXT.partialHint));
     const toProfile = el('button', { type: 'button', class: 'btn btn-secondary' }, TEXT.backToProfile);
     toProfile.addEventListener('click', () => App.goto(1));
     ui.emptyText = el('span', { class: 'empty-banner-text' }, TEXT.emptyProfile);
@@ -7568,6 +7571,8 @@ body.modal-open { overflow: hidden; }
     amountRule: '金額の列は、元の明細のセルの文字列をそのまま書き出します。支払いと入金が別の列に分かれている明細では、入金の金額の先頭に「-」を付けます（例：55000 → -55000）。入金がすでに「-」で始まる場合は、そのままです。',
     exportBtn: '書き出す（CSVを保存）',
     partialBtn: '途中経過を書き出す',
+    // ボタンの近くの一言（提出用のファイルと取り違えないように。ペルソナレビュー第3回 T3）。文は③（step-results.js）の定数が唯一の出どころ
+    partialHint: App.resultsHelpers.TEXT.partialHint,
     partialNote: '途中経過は、まだ選んでいない行の「最終区分」を空にして書き出します。あとで②に置くと、選んだ内容から再開できます',
     noSession: '先に②で明細を読み込んでください',
     formula: '表計算ソフトで開くと数式として扱われることがある内容が含まれています（内容は元のまま書き出します）',
@@ -7890,7 +7895,7 @@ body.modal-open { overflow: hidden; }
   function mount(container, savedContainer) {
     ui.exportBtn = el('button', { type: 'button', class: 'btn btn-primary' }, TEXT.exportBtn);
     ui.exportBtn.addEventListener('click', onExport);
-    ui.partialBtn = el('button', { type: 'button', class: 'btn btn-secondary' }, TEXT.partialBtn);
+    ui.partialBtn = el('button', { type: 'button', class: 'btn btn-secondary', 'aria-describedby': 'export-partial-hint' }, TEXT.partialBtn);
     ui.partialBtn.addEventListener('click', onPartial);
     ui.warn = el('p', { class: 'panel panel-warn export-warn', role: 'status', hidden: true }, '⚠️ ' + TEXT.formula);
     ui.banner = el('div', { class: 'export-banner' });
@@ -7908,6 +7913,7 @@ body.modal-open { overflow: hidden; }
       ui.amountBox,
       noticeBox,
       el('div', { class: 'row-actions' }, ui.exportBtn, ui.partialBtn),
+      el('p', { class: 'muted partial-hint', id: 'export-partial-hint' }, TEXT.partialHint),
       ui.warn, ui.banner, ui.done,
       el('div', { class: 'step-footer step-footer-split' }, back));
 
